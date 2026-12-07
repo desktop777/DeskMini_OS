@@ -1,0 +1,22 @@
+# Used inside the Docker image (copied over config/deskmini.yaml at build time).
+# Change `command` / `arguments` to run a different desktop app,
+# and install that app in the Dockerfile.
+application:
+  name: "Firefox"
+  command: "firefox-esr"
+  arguments:
+    - "--no-remote"        # firefox launchers can hand off to an existing instance and exit,
+    - "--new-instance"     # which DeskMini would see as a crash; these keep it in the foreground
+    - "https://www.wikipedia.org"
+  working_directory: "/opt/deskmini/workspace"
+  environment:
+    DISPLAY: ":0"
+    HOME: "/home/app"
+execution:
+  auto_start: true
+  cleanup_on_shutdown: true
+  stop_timeout_seconds: 10
+  restart:
+    enabled: true
+    max_attempts: 3
+    delay_seconds: 2

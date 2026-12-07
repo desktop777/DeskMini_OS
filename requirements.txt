@@ -1,0 +1,1 @@
+PyYAML>=6.0  # recommended; DeskMini falls back to a built-in parser if absent

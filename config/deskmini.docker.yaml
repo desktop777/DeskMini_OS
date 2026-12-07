@@ -1,13 +1,12 @@
 # Used inside the Docker image (copied over config/deskmini.yaml at build time).
-# Change `command` / `arguments` to run a different desktop app,
-# and install that app in the Dockerfile.
 application:
-  name: "Firefox"
-  command: "firefox-esr"
+  name: "Antigravity IDE"
+  command: "antigravity-ide"
   arguments:
-    - "--no-remote"        # firefox launchers can hand off to an existing instance and exit,
-    - "--new-instance"     # which DeskMini would see as a crash; these keep it in the foreground
-    - "https://www.wikipedia.org"
+    - "--no-sandbox"            # Electron cannot use its sandbox inside Docker
+    - "--disable-gpu"           # no GPU on a virtual screen
+    - "--password-store=basic"  # no desktop keyring in the container
+    - "/opt/deskmini/workspace" # folder the IDE opens on start
   working_directory: "/opt/deskmini/workspace"
   environment:
     DISPLAY: ":0"
@@ -15,8 +14,8 @@ application:
 execution:
   auto_start: true
   cleanup_on_shutdown: true
-  stop_timeout_seconds: 10
+  stop_timeout_seconds: 20
   restart:
     enabled: true
     max_attempts: 3
-    delay_seconds: 2
+    delay_seconds: 3

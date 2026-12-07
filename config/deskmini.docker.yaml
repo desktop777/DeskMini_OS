@@ -1,16 +1,18 @@
-# Used inside the Docker image (copied over config/deskmini.yaml at build time).
+
 application:
   name: "Antigravity IDE"
-  command: "antigravity-ide"
+  command: "antigravity"
   arguments:
-    - "--no-sandbox"            # Electron cannot use its sandbox inside Docker
-    - "--disable-gpu"           # no GPU on a virtual screen
-    - "--password-store=basic"  # no desktop keyring in the container
-    - "/opt/deskmini/workspace" # folder the IDE opens on start
+    - "--no-sandbox"
+    - "--disable-gpu"
+    - "--disable-dev-shm-usage"
+    - "--password-store=basic"
+    - "/opt/deskmini/workspace"
   working_directory: "/opt/deskmini/workspace"
   environment:
     DISPLAY: ":0"
     HOME: "/home/app"
+
 execution:
   auto_start: true
   cleanup_on_shutdown: true

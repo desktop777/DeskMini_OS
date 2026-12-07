@@ -1,11 +1,11 @@
 
-name: DeskMini Antigravity
+name: DeskMini Antigravity Desktop
 
 on:
   workflow_dispatch:
 
 jobs:
-  deskmini:
+  desktop:
     runs-on: ubuntu-latest
     timeout-minutes: 360
 
@@ -13,17 +13,50 @@ jobs:
       - name: Checkout DeskMini
         uses: actions/checkout@v4
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Install Docker
+        run: docker --version
 
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-
-      - name: Install Antigravity CLI
+      - name: Build DeskMini
         run: |
-          curl -fsSL https://antigravity.google/cli/install.sh | bash
+          docker build -t deskmini -f Dockerfile .
 
-      - name: Launch DeskMini
-        run: python main.py
+      - name: Start DeskMini Desktop
+        env:
+          VNC_PASSWORD: ${{ secrets.VNC_PASSWORD }}
+        run: |
+          if [ -z "$VNC_PASSWORD" ]; then
+            echo "VNC_PASSWORD secret is missing"
+            exit 1
+          fi
+
+          docker run -d \
+            --name deskmini \
+            -e VNC_PASSWORD="$VNC_PASSWORD" \
+            -p 127.0.0.1:6080:6080 \
+            deskmini
+
+      - name: Check Desktop Startup
+        run: |
+          sleep 15
+          docker ps
+          docker logs deskmini
+
+      - name: Keep Desktop Alive
+        run: |
+          for i in $(seq 1 330); do
+            if [ "$(docker inspect -f '{{.State.Running}}' deskmini)" != "true" ]; then
+              echo "DeskMini stopped!"
+              docker logs deskmini
+              exit 1
+            fi
+
+            echo "DeskMini running: minute $i / 330"
+            sleep 60
+          done
+
+      - name: Cleanup
+        if: always()
+        run: |
+          docker logs deskmini || true
+          docker stop deskmini || true
+          docker rm deskmini || true

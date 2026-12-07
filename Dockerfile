@@ -1,17 +1,14 @@
-
 FROM debian:bookworm-slim
 
 ENV DEBIAN_FRONTEND=noninteractive \
     DISPLAY=:0 \
     RESOLUTION=1920x1080 \
-    PORT=6080
+    PORT=6080 \
+    HOME=/home/app
 
-# Official Google Antigravity IDE Linux x64 archive
-ARG ANTIGRAVITY_URL="https://edgedl.me.gvt1.com/edgedl/release2/j0qc3/antigravity/stable/2.10.0-5643617398816768/linux-x64/Antigravity%20IDE.tar.gz"
-
-# Desktop, VNC and GUI dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
     tini xvfb openbox x11vnc novnc websockify \
+    dbus-x11 \
     python3 python3-yaml \
     curl git ca-certificates fonts-dejavu-core \
     xdg-utils firefox-esr \
@@ -26,25 +23,42 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && chmod 1777 /tmp/.X11-unix \
     && useradd -m -s /bin/bash app
 
-# Download and install standalone Antigravity IDE
-RUN set -eux; \
-    curl -fL "$ANTIGRAVITY_URL" -o /tmp/antigravity.tar.gz; \
+ARG ANTIGRAVITY_URL
+
+RUN set -eu; \
+    if [ -z "$ANTIGRAVITY_URL" ]; then \
+        echo "ERROR: ANTIGRAVITY_URL build argument is missing"; \
+        exit 1; \
+    fi; \
+    curl -fsSL "$ANTIGRAVITY_URL" -o /tmp/antigravity.tar.gz; \
+    tar -tzf /tmp/antigravity.tar.gz >/dev/null; \
     mkdir -p /opt/antigravity-ide; \
     tar -xzf /tmp/antigravity.tar.gz -C /opt/antigravity-ide; \
-    rm /tmp/antigravity.tar.gz; \
-    BIN="$(find /opt/antigravity-ide -type f -name Antigravity -perm /111 | head -n 1)"; \
-    test -n "$BIN"; \
-    ln -s "$BIN" /usr/local/bin/antigravity; \
-    chmod -R a+rX /opt/antigravity-ide
+    rm -f /tmp/antigravity.tar.gz; \
+    BIN="$(find /opt/antigravity-ide -type f -iname 'Antigravity' -print -quit)"; \
+    if [ -z "$BIN" ]; then \
+        echo "ERROR: Antigravity executable not found"; \
+        find /opt/antigravity-ide -maxdepth 4 -type f; \
+        exit 1; \
+    fi; \
+    chmod +x "$BIN"; \
+    ln -sf "$BIN" /usr/local/bin/antigravity; \
+    chmod -R a+rX /opt/antigravity-ide; \
+    SANDBOX="$(find /opt/antigravity-ide -type f -name 'chrome-sandbox' -print -quit || true)"; \
+    if [ -n "$SANDBOX" ]; then \
+        chown root:root "$SANDBOX" && chmod 4755 "$SANDBOX"; \
+    fi; \
+    echo "Installed Antigravity: $BIN"
 
 WORKDIR /opt/deskmini
 
-COPY . /opt/deskmini
-COPY config/deskmini.docker.yaml /opt/deskmini/config/deskmini.yaml
+COPY --chown=app:app . /opt/deskmini
+COPY --chown=app:app config/deskmini.docker.yaml /opt/deskmini/config/deskmini.yaml
 
-RUN sed -i 's/\r$//' docker/entrypoint.sh \
-    && mkdir -p workspace \
-    && chown -R app:app /opt/deskmini
+RUN sed -i 's/\r$//' /opt/deskmini/docker/entrypoint.sh \
+    && chmod +x /opt/deskmini/docker/entrypoint.sh \
+    && mkdir -p /opt/deskmini/workspace \
+    && chown -R app:app /opt/deskmini/workspace /home/app
 
 USER app
 

@@ -1,5 +1,5 @@
 
-name: DeskMini Runner
+name: DeskMini Antigravity
 
 on:
   workflow_dispatch:
@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 360
 
     steps:
-      - name: Checkout repository
+      - name: Checkout DeskMini
         uses: actions/checkout@v4
 
       - name: Setup Python
@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install requirements
+      - name: Install dependencies
         run: pip install -r requirements.txt
 
       - name: Launch DeskMini

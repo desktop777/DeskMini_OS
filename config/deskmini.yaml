@@ -1,0 +1,15 @@
+# DeskMini main configuration -- the only file you normally edit.
+application:
+  name: "My Application"
+  command: "antigravity"        # <-- the only thing you normally change
+  arguments: []
+  working_directory: "./workspace"
+  environment: {}
+execution:
+  auto_start: true
+  cleanup_on_shutdown: true
+  stop_timeout_seconds: 10
+  restart:
+    enabled: false
+    max_attempts: 3
+    delay_seconds: 2
